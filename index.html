@@ -870,14 +870,23 @@ async function saveSyncConfig() {
   saveLocal();
   document.querySelector('.modal-overlay')?.remove();
   showToast('Testing connection…');
+
+  // Try to load from the bin — if it has existing data, use it
   const ok = await loadFromJSONBin();
-  if (ok) {
-    restoreCustomRoster();
-    render();
-    showToast('Connected! Data loaded from JSONBin.');
-  } else {
+  if (!ok) {
     showToast('Could not connect — check your Bin ID and API Key.');
+    return;
   }
+
+  // Always push current state to the bin immediately after connecting.
+  // This ensures a new empty bin gets the current roster and season data
+  // right away, rather than waiting for the next change to trigger a sync.
+  await syncToJSONBin();
+
+  restoreCustomRoster();
+  render();
+  const rosterCount = (state.customRoster || []).filter(p => !p.deleted).length;
+  showToast(`Connected! ${rosterCount ? `${rosterCount} players synced to bin.` : 'Bin connected.'}`);
 }
 
 function exportData() {
